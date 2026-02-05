@@ -37,13 +37,34 @@
   approximations at all levels, and `CoInd.ext` gives equality from equal
   approximations.
 
-  ## Comparison with Languages.lean
+  ## Comparison with Bespoke/Languages.lean
 
-  The `Regex.Lang` type in `Languages.lean` uses Lean's native inductive types
-  with a recursive continuation. Both representations are isomorphic — they
-  are both final coalgebras of the same functor. The explicit `CoInd` version
-  makes the approximation structure visible, while the inductive version is
-  more convenient for direct computation.
+  The `Regex.Lang` type in `Bespoke/Languages.lean` uses Lean's native inductive
+  types with a recursive continuation. Both representations are isomorphic — they
+  are both final coalgebras of the same functor.
+
+  ## Benefits of Using CoInd
+
+  The main benefit of the CoInd representation is **stronger equality results**:
+
+  | Aspect              | Bespoke (inductive)              | CoInd (this file)           |
+  |---------------------|----------------------------------|-----------------------------|
+  | Main result         | Bisimilarity                     | Actual equality             |
+  | `eq_of_bisimilar`   | Not provable without axioms      | Theorem (from `CoInd.ext`)  |
+  | Coalgebra hom       | Unique up to bisimilarity        | Unique (actual equality)    |
+  | Substitutivity      | Requires congruence lemmas       | Automatic (equality)        |
+
+  The key theorem `eq_of_bisimilar` shows that bisimilar languages are **equal**,
+  not just observationally equivalent. This enables:
+  - Direct substitution of semantics in any context
+  - Simpler equational reasoning
+  - Stronger uniqueness results for coalgebra homomorphisms
+
+  ## Tradeoffs
+
+  - **Definition complexity**: CoInd requires the approximation tower machinery
+  - **Computation**: The bespoke version may be more directly computable
+  - **Proof complexity**: Roughly similar for both approaches
 
   Note: We work at Type (universe 0) to avoid universe level complications
   with the polynomial functor representation.
