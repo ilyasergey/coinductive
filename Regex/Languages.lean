@@ -249,60 +249,31 @@ theorem BisimilarN.symm {k : Nat} {L1 L2 : Lang A} (h : BisimilarN k L1 L2) :
     BisimilarN k L2 L1 := by
   induction k generalizing L1 L2 with
   | zero => trivial
-  | succ n ih =>
-    constructor
-    · exact h.1.symm
-    · intro a
-      exact ih (h.2 a)
+  | succ n ih => exact ⟨h.1.symm, fun a => ih (h.2 a)⟩
 
 /-- BisimilarN is transitive -/
 theorem BisimilarN.trans {k : Nat} {L1 L2 L3 : Lang A}
     (h12 : BisimilarN k L1 L2) (h23 : BisimilarN k L2 L3) : BisimilarN k L1 L3 := by
   induction k generalizing L1 L2 L3 with
   | zero => trivial
-  | succ n ih =>
-    constructor
-    · exact h12.1.trans h23.1
-    · intro a
-      exact ih (h12.2 a) (h23.2 a)
+  | succ n ih => exact ⟨h12.1.trans h23.1, fun a => ih (h12.2 a) (h23.2 a)⟩
 
 /-- Convert Bisimilar to BisimilarN -/
 theorem Bisimilar.toN {L1 L2 : Lang A} (h : Bisimilar L1 L2) (k : Nat) : BisimilarN k L1 L2 :=
   h k
 
 /-- Bisimilarity is reflexive -/
-theorem Bisimilar.refl (L : Lang A) : Bisimilar L L := by
-  intro k
-  induction k generalizing L with
-  | zero => trivial
-  | succ n ih => exact ⟨rfl, fun a => ih (L.delta a)⟩
+theorem Bisimilar.refl (L : Lang A) : Bisimilar L L :=
+  fun k => BisimilarN.refl k L
 
 /-- Bisimilarity is symmetric -/
-theorem Bisimilar.symm {L1 L2 : Lang A} (h : Bisimilar L1 L2) : Bisimilar L2 L1 := by
-  intro k
-  induction k generalizing L1 L2 with
-  | zero => trivial
-  | succ n ih =>
-    constructor
-    · exact (h (n+1)).1.symm
-    · intro a
-      apply ih
-      intro m
-      exact (h (m+1)).2 a
+theorem Bisimilar.symm {L1 L2 : Lang A} (h : Bisimilar L1 L2) : Bisimilar L2 L1 :=
+  fun k => BisimilarN.symm (h k)
 
 /-- Bisimilarity is transitive -/
 theorem Bisimilar.trans {L1 L2 L3 : Lang A}
-    (h12 : Bisimilar L1 L2) (h23 : Bisimilar L2 L3) : Bisimilar L1 L3 := by
-  intro k
-  induction k generalizing L1 L2 L3 with
-  | zero => trivial
-  | succ n ih =>
-    constructor
-    · exact (h12 (n+1)).1.trans (h23 (n+1)).1
-    · intro a
-      apply ih
-      · intro m; exact (h12 (m+1)).2 a
-      · intro m; exact (h23 (m+1)).2 a
+    (h12 : Bisimilar L1 L2) (h23 : Bisimilar L2 L3) : Bisimilar L1 L3 :=
+  fun k => BisimilarN.trans (h12 k) (h23 k)
 
 /-! ## Congruence Lemmas -/
 
@@ -313,24 +284,13 @@ theorem BisimilarN.plus_congr {L1 L1' L2 L2' : Lang A} {k : Nat}
   induction k generalizing L1 L1' L2 L2' with
   | zero => trivial
   | succ n ih =>
-    constructor
-    · rw [plus_eps, plus_eps, h1.1, h2.1]
-    · intro a
-      rw [plus_delta, plus_delta]
-      exact ih (h1.2 a) (h2.2 a)
+    simp only [BisimilarN, plus_eps, plus_delta, h1.1, h2.1, true_and]
+    exact fun a => ih (h1.2 a) (h2.2 a)
 
 theorem Bisimilar.plus_congr {L1 L1' L2 L2' : Lang A}
     (h1 : Bisimilar L1 L1') (h2 : Bisimilar L2 L2') :
-    Bisimilar (plus L1 L2) (plus L1' L2') := by
-  intro k
-  induction k generalizing L1 L1' L2 L2' with
-  | zero => trivial
-  | succ n ih =>
-    constructor
-    · rw [plus_eps, plus_eps, (h1 (n+1)).1, (h2 (n+1)).1]
-    · intro a
-      rw [plus_delta, plus_delta]
-      exact ih (fun m => (h1 (m+1)).2 a) (fun m => (h2 (m+1)).2 a)
+    Bisimilar (plus L1 L2) (plus L1' L2') :=
+  fun k => BisimilarN.plus_congr (h1 k) (h2 k)
 
 /-! ## Indexed Zero and One Language Specifications -/
 
@@ -370,27 +330,19 @@ theorem IsZeroLang.bisimN {L1 L2 : Lang A} (h1 : IsZeroLang L1) (h2 : IsZeroLang
     BisimilarN k L1 L2 := by
   induction k generalizing L1 L2 with
   | zero => trivial
-  | succ n ih =>
-    constructor
-    · rw [h1.eps_false, h2.eps_false]
-    · intro a
-      exact ih (h1.delta a) (h2.delta a)
+  | succ n ih => exact ⟨by rw [h1.eps_false, h2.eps_false], fun a => ih (h1.delta a) (h2.delta a)⟩
 
 theorem IsZeroLang.bisim {L1 L2 : Lang A} (h1 : IsZeroLang L1) (h2 : IsZeroLang L2) :
-    Bisimilar L1 L2 := fun k => IsZeroLang.bisimN h1 h2 k
+    Bisimilar L1 L2 := fun k => h1.bisimN h2 k
 
 theorem IsOneLang.bisimN {L1 L2 : Lang A} (h1 : IsOneLang L1) (h2 : IsOneLang L2) (k : Nat) :
     BisimilarN k L1 L2 := by
   induction k generalizing L1 L2 with
   | zero => trivial
-  | succ n ih =>
-    constructor
-    · rw [h1.eps_true, h2.eps_true]
-    · intro a
-      exact IsZeroLang.bisimN (h1.delta a) (h2.delta a) n
+  | succ n _ => exact ⟨by rw [h1.eps_true, h2.eps_true], fun a => (h1.delta a).bisimN (h2.delta a) n⟩
 
 theorem IsOneLang.bisim {L1 L2 : Lang A} (h1 : IsOneLang L1) (h2 : IsOneLang L2) :
-    Bisimilar L1 L2 := fun k => IsOneLang.bisimN h1 h2 k
+    Bisimilar L1 L2 := fun k => h1.bisimN h2 k
 
 /-! ## Comp and Star Specifications -/
 
@@ -417,47 +369,20 @@ theorem compCongruenceHelper {langZero langOne : Lang A}
     BisimilarN (k + 1) (comp L1 L2) (comp L1' L2') := by
   induction k generalizing L1 L1' L2 L2' with
   | zero =>
-    constructor
-    · rw [hComp.eps_eq, hComp.eps_eq]
-      have h1' := h1 1 (Nat.le_refl 1)
-      have h2' := h2 1 (Nat.le_refl 1)
-      rw [h1'.1, h2'.1]
-    · intro a; trivial
+    exact ⟨by simp only [hComp.eps_eq, (h1 1 (Nat.le_refl 1)).1, (h2 1 (Nat.le_refl 1)).1], fun _ => trivial⟩
   | succ n ih =>
-    constructor
-    · rw [hComp.eps_eq, hComp.eps_eq]
-      have h1' := h1 1 (Nat.one_le_of_lt (Nat.lt_add_of_pos_left (Nat.succ_pos n)))
-      have h2' := h2 1 (Nat.one_le_of_lt (Nat.lt_add_of_pos_left (Nat.succ_pos n)))
-      rw [h1'.1, h2'.1]
-    · intro a
-      rw [hComp.delta_eq, hComp.delta_eq]
-      apply BisimilarN.plus_congr
-      · -- comp (L1.delta a) L2 ≈_{n+1} comp (L1'.delta a) L2'
-        apply ih
-        · intro m hm
-          have h1m := h1 (m + 1) (Nat.add_le_add_right hm 1)
-          exact h1m.delta_bisim a
-        · intro m hm
-          exact h2 m (Nat.le_trans hm (Nat.le_succ (n + 1)))
-      · -- comp (if L1.eps then langOne else langZero) (L2.delta a) ≈_{n+1} ...
-        have heps : L1.eps = L1'.eps := (h1 1 (Nat.one_le_of_lt (Nat.lt_add_of_pos_left (Nat.succ_pos n)))).1
-        cases hL1eps : L1.eps with
-        | false =>
-          have hL1'eps : L1'.eps = false := heps ▸ hL1eps
-          simp only [hL1'eps]
-          apply ih
-          · intro m _; exact BisimilarN.refl m langZero
-          · intro m hm
-            have h2m := h2 (m + 1) (Nat.add_le_add_right hm 1)
-            exact h2m.delta_bisim a
-        | true =>
-          have hL1'eps : L1'.eps = true := heps ▸ hL1eps
-          simp only [hL1'eps]
-          apply ih
-          · intro m _; exact BisimilarN.refl m langOne
-          · intro m hm
-            have h2m := h2 (m + 1) (Nat.add_le_add_right hm 1)
-            exact h2m.delta_bisim a
+    have hle : 1 ≤ n + 2 := by omega
+    have heps : L1.eps = L1'.eps := (h1 1 hle).1
+    refine ⟨by simp only [hComp.eps_eq, heps, (h2 1 hle).1], fun a => ?_⟩
+    simp only [hComp.delta_eq]
+    apply BisimilarN.plus_congr
+    · exact ih (fun m hm => (h1 (m+1) (Nat.add_le_add_right hm 1)).delta_bisim a)
+               (fun m hm => h2 m (Nat.le_trans hm (Nat.le_succ (n+1))))
+    · cases hL1eps : L1.eps with
+      | false => simp only [heps ▸ hL1eps]; exact ih (fun m _ => BisimilarN.refl m langZero)
+                   (fun m hm => (h2 (m+1) (Nat.add_le_add_right hm 1)).delta_bisim a)
+      | true => simp only [heps ▸ hL1eps]; exact ih (fun m _ => BisimilarN.refl m langOne)
+                  (fun m hm => (h2 (m+1) (Nat.add_le_add_right hm 1)).delta_bisim a)
 
 theorem Bisimilar.comp_congr {langZero langOne : Lang A}
     {comp : Lang A → Lang A → Lang A}
@@ -465,13 +390,9 @@ theorem Bisimilar.comp_congr {langZero langOne : Lang A}
     {L1 L1' L2 L2' : Lang A}
     (h1 : Bisimilar L1 L1') (h2 : Bisimilar L2 L2') :
     Bisimilar (comp L1 L2) (comp L1' L2') := by
-  intro k
-  cases k with
+  intro k; cases k with
   | zero => trivial
-  | succ n =>
-    apply compCongruenceHelper hZero hOne hComp
-    · intro m _; exact h1 m
-    · intro m _; exact h2 m
+  | succ n => exact compCongruenceHelper hZero hOne hComp n (fun m _ => h1 m) (fun m _ => h2 m)
 
 /-! ## Star Congruence -/
 
@@ -482,30 +403,15 @@ theorem Bisimilar.star_congr {langZero langOne : Lang A}
     (hComp : IsCompFn langZero langOne comp) (hStar : IsStarFn comp star)
     {L1 L2 : Lang A} (h : Bisimilar L1 L2) :
     Bisimilar (star L1) (star L2) := by
-  -- We prove BisimilarN k (star L1) (star L2) for all k by strong induction
-  intro k
-  induction k using Nat.strongRecOn with
-  | ind k ih =>
-    cases k with
+  intro k; induction k using Nat.strongRecOn with
+  | ind k ih => cases k with
     | zero => trivial
     | succ n =>
-      constructor
-      · simp only [hStar.eps_eq]
-      · intro a
-        simp only [hStar.delta_eq]
-        -- Goal: BisimilarN n (comp (L1.delta a) (star L1)) (comp (L2.delta a) (star L2))
-        cases n with
-        | zero => trivial
-        | succ m =>
-          apply compCongruenceHelper hZero hOne hComp
-          · -- ∀ p ≤ m+1, BisimilarN p (L1.delta a) (L2.delta a)
-            intro p _hp
-            exact (h (p + 1)).delta_bisim a
-          · -- ∀ p ≤ m+1, BisimilarN p (star L1) (star L2)
-            intro p hp
-            -- Need: p < m + 2 (i.e., p < succ (succ m))
-            -- Have: p ≤ m + 1
-            exact ih p (Nat.lt_succ_of_le hp)
+      refine ⟨by simp only [hStar.eps_eq], fun a => ?_⟩
+      simp only [hStar.delta_eq]; cases n with
+      | zero => trivial
+      | succ m => exact compCongruenceHelper hZero hOne hComp m
+                    (fun p _ => (h (p+1)).delta_bisim a) (fun p hp => ih p (Nat.lt_succ_of_le hp))
 
 /-! ## Key Theorem: Bisimilar languages are equal in CoInd
 
@@ -519,27 +425,16 @@ theorem bisimilarN_approx {k : Nat} {L1 L2 : Lang A} (h : BisimilarN k L1 L2) :
   induction k generalizing L1 L2 with
   | zero => rfl
   | succ n ih =>
-    have heps := h.eps_eq
-    have hdelta := h.2
-    simp only [eps, delta] at heps hdelta
-    -- Use L = fold (unfold L) to rewrite approx
-    have eq1 : L1.approx (n + 1) = (CoInd.fold (LangF A) (CoInd.unfold (LangF A) L1)).approx (n + 1) := by
+    have eq1 : L1.approx (n+1) = (CoInd.fold (LangF A) (CoInd.unfold (LangF A) L1)).approx (n+1) := by
       rw [unfold_fold]
-    have eq2 : L2.approx (n + 1) = (CoInd.fold (LangF A) (CoInd.unfold (LangF A) L2)).approx (n + 1) := by
+    have eq2 : L2.approx (n+1) = (CoInd.fold (LangF A) (CoInd.unfold (LangF A) L2)).approx (n+1) := by
       rw [unfold_fold]
-    rw [eq1, eq2]
-    simp only [CoInd.fold_approx]
-    simp only [QPF.map, instQPF, LangPF]
-    -- Goal is about pairs: (e1, fun a => (d1 a).approx n) = (e2, fun a => (d2 a).approx n)
-    apply Prod.ext
-    · exact heps
-    · exact funext fun a => ih (hdelta a)
+    rw [eq1, eq2]; simp only [CoInd.fold_approx, QPF.map, instQPF, LangPF]
+    exact Prod.ext h.eps_eq (funext fun a => ih (h.2 a))
 
 /-- Main theorem: bisimilar languages are equal -/
 theorem eq_of_bisimilar {L1 L2 : Lang A} (h : Bisimilar L1 L2) : L1 = L2 := by
-  apply CoInd.ext
-  intro n
-  exact bisimilarN_approx (h n)
+  apply CoInd.ext; intro n; exact bisimilarN_approx (h n)
 
 /-- Corollary: equality and bisimilarity coincide -/
 theorem bisimilar_iff_eq {L1 L2 : Lang A} : Bisimilar L1 L2 ↔ L1 = L2 :=
