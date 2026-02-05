@@ -11,3 +11,7 @@ globs = ["Test.+"]
 
 [[lean_lib]]
 name = "ITree"
+
+[[lean_lib]]
+name = "Regex"
+globs = ["Regex.+"]
