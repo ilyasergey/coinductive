@@ -112,11 +112,11 @@ theorem match_correct [DecidableEq A]
   induction w generalizing e with
   | nil =>
     -- Base case: empty word
-    simp only [Exp.match, HITrees.Regex.CoIndLang.Lang.acceptsWord]
+    simp only [Exp.match, Regex.Languages.Lang.acceptsWord]
     exact (hf e).1.symm
   | cons a rest ih =>
     -- Inductive case: consume character a
-    simp only [Exp.match, HITrees.Regex.CoIndLang.Lang.acceptsWord]
+    simp only [Exp.match, Regex.Languages.Lang.acceptsWord]
     -- (e.delta a).match rest = ((f e).delta a).acceptsWord rest
     -- By IH: (e.delta a).match rest = (f (e.delta a)).acceptsWord rest
     -- By operational structure: (f e).delta a = f (e.delta a)
@@ -144,10 +144,10 @@ theorem acceptsWord_bisim [DecidableEq A] {L1 L2 : Lang A}
     L1.acceptsWord w = L2.acceptsWord w := by
   induction w generalizing L1 L2 with
   | nil =>
-    simp only [HITrees.Regex.CoIndLang.Lang.acceptsWord]
+    simp only [Regex.Languages.Lang.acceptsWord]
     exact (h 1).eps_eq
   | cons a rest ih =>
-    simp only [HITrees.Regex.CoIndLang.Lang.acceptsWord]
+    simp only [Regex.Languages.Lang.acceptsWord]
     apply ih
     intro k
     exact (h (k + 1)).delta_bisim a
