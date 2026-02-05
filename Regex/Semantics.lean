@@ -185,102 +185,50 @@ theorem denotational_preserves_delta [DecidableEq A]
     (hf : HasDenotationalStructure langZero langOne langComp langStar f)
     (e : Exp A) (a : A) : Bisimilar ((f e).delta a) (f (Exp.delta e a)) := by
   induction e with
-  | zero =>
-    simp only [Exp.delta]
-    exact IsZeroLang.bisim (hf.zero_spec.delta a) hf.zero_spec
-  | one =>
-    simp only [Exp.delta]
-    exact IsZeroLang.bisim (hf.one_spec.delta a) hf.zero_spec
+  | zero => simp only [Exp.delta]; exact IsZeroLang.bisim (hf.zero_spec.delta a) hf.zero_spec
+  | one => simp only [Exp.delta]; exact IsZeroLang.bisim (hf.one_spec.delta a) hf.zero_spec
   | char c =>
-    simp only [Exp.delta]
-    by_cases heq : a = c
-    · subst heq
-      simp only [↓reduceIte]
-      have hspec := hf.char_spec a
-      have hdelta_one : IsOneLang ((f (.char a)).delta a) := by
-        intro k
-        have hchar := hspec (k + 1)
-        have h := hchar.2 a
-        simp only [↓reduceIte] at h
-        exact h
+    simp only [Exp.delta]; by_cases heq : a = c
+    · subst heq; simp only [↓reduceIte]
+      have hdelta_one : IsOneLang ((f (.char a)).delta a) := fun k => by
+        have h := (hf.char_spec a (k+1)).2 a; simp only [↓reduceIte] at h; exact h
       exact IsOneLang.bisim hdelta_one hf.one_spec
     · simp only [if_neg heq]
-      have hspec := hf.char_spec c
-      have hne : c ≠ a := Ne.symm heq
-      have hdelta_zero : IsZeroLang ((f (.char c)).delta a) := by
-        intro k
-        have hchar := hspec (k + 1)
-        have h := hchar.2 a
-        simp only [if_neg hne] at h
-        exact h
+      have hdelta_zero : IsZeroLang ((f (.char c)).delta a) := fun k => by
+        have h := (hf.char_spec c (k+1)).2 a; simp only [if_neg (Ne.symm heq)] at h; exact h
       exact IsZeroLang.bisim hdelta_zero hf.zero_spec
   | plus e1 e2 ih1 ih2 =>
     simp only [Exp.delta]
-    have hplus := (hf.plus_spec e1 e2).2 a
-    apply Bisimilar.trans hplus
+    apply Bisimilar.trans ((hf.plus_spec e1 e2).2 a)
     apply Bisimilar.trans (Bisimilar.plus_congr ih1 ih2)
-    have hplus'_eps := (hf.plus_spec (Exp.delta e1 a) (Exp.delta e2 a)).1
-    have hplus'_delta := (hf.plus_spec (Exp.delta e1 a) (Exp.delta e2 a)).2
-    intro k
-    cases k with
+    intro k; cases k with
     | zero => trivial
-    | succ n =>
-      constructor
-      · simp only [plus_eps]
-        rw [hplus'_eps]
-      · intro b
-        rw [plus_delta]
-        exact Bisimilar.symm (hplus'_delta b) n
+    | succ n => exact ⟨by simp only [plus_eps, (hf.plus_spec _ _).1], fun b => by rw [plus_delta]; exact Bisimilar.symm ((hf.plus_spec _ _).2 b) n⟩
   | comp e1 e2 ih1 ih2 =>
     simp only [Exp.delta]
-    have hcomp := hf.comp_spec e1 e2
-    have hcomp_delta : ∀ b, Bisimilar ((f (.comp e1 e2)).delta b) ((langComp (f e1) (f e2)).delta b) := by
-      intro b k
-      exact (hcomp (k + 1)).delta_bisim b
-    apply Bisimilar.trans (hcomp_delta a)
-    have hdelta_eq := hf.langComp_spec.delta_eq (f e1) (f e2) a
-    intro k
-    rw [hdelta_eq]
-    have hcomp1 : Bisimilar (langComp ((f e1).delta a) (f e2)) (f (.comp (Exp.delta e1 a) e2)) := by
-      apply Bisimilar.trans _ (Bisimilar.symm (hf.comp_spec (Exp.delta e1 a) e2))
-      apply Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec
-      · exact ih1
-      · exact Bisimilar.refl _
+    apply Bisimilar.trans (fun k => (hf.comp_spec e1 e2 (k+1)).delta_bisim a)
     have heps_eq : (f e1).eps = Exp.eps e1 := denotational_preserves_eps hf e1
+    have hcomp1 : Bisimilar (langComp ((f e1).delta a) (f e2)) (f (.comp (Exp.delta e1 a) e2)) :=
+      Bisimilar.trans (Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec ih1 (Bisimilar.refl _))
+        (Bisimilar.symm (hf.comp_spec _ _))
     have hcomp2 : Bisimilar (langComp (if (f e1).eps then langOne else langZero) ((f e2).delta a))
                             (f (.comp (if Exp.eps e1 then .one else .zero) (Exp.delta e2 a))) := by
-      apply Bisimilar.trans _ (Bisimilar.symm (hf.comp_spec (if Exp.eps e1 then .one else .zero) (Exp.delta e2 a)))
-      apply Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec
-      · rw [heps_eq]
-        cases Exp.eps e1 with
-        | false => exact Bisimilar.symm (IsZeroLang.bisim hf.zero_spec hf.langZero_spec)
-        | true => exact Bisimilar.symm (IsOneLang.bisim hf.one_spec hf.langOne_spec)
-      · exact ih2
-    have hplus_congr := Bisimilar.plus_congr hcomp1 hcomp2
-    apply BisimilarN.trans (hplus_congr k)
-    have hplus_spec := hf.plus_spec (.comp (Exp.delta e1 a) e2) (.comp (if Exp.eps e1 then .one else .zero) (Exp.delta e2 a))
-    apply BisimilarN.symm
-    cases k with
+      apply Bisimilar.trans _ (Bisimilar.symm (hf.comp_spec _ _))
+      apply Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec _ ih2
+      rw [heps_eq]; cases Exp.eps e1 with
+      | false => exact Bisimilar.symm (IsZeroLang.bisim hf.zero_spec hf.langZero_spec)
+      | true => exact Bisimilar.symm (IsOneLang.bisim hf.one_spec hf.langOne_spec)
+    intro k; rw [hf.langComp_spec.delta_eq]
+    apply BisimilarN.trans ((Bisimilar.plus_congr hcomp1 hcomp2) k)
+    apply BisimilarN.symm; cases k with
     | zero => trivial
-    | succ n =>
-      constructor
-      · rw [hplus_spec.1, plus_eps]
-      · intro b
-        rw [plus_delta]
-        exact hplus_spec.2 b n
+    | succ n => exact ⟨by rw [(hf.plus_spec _ _).1, plus_eps], fun b => by rw [plus_delta]; exact (hf.plus_spec _ _).2 b n⟩
   | star e1 ih1 =>
     simp only [Exp.delta]
-    have hstar := hf.star_spec e1
-    have hstar_delta : ∀ b, Bisimilar ((f (.star e1)).delta b) ((langStar (f e1)).delta b) := by
-      intro b k
-      exact (hstar (k + 1)).delta_bisim b
-    apply Bisimilar.trans (hstar_delta a)
-    have hdelta_eq := hf.langStar_spec.delta_eq (f e1) a
-    intro k
-    rw [hdelta_eq]
-    apply BisimilarN.symm
-    apply BisimilarN.trans ((hf.comp_spec (Exp.delta e1 a) (.star e1)) k)
-    exact (Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec (Bisimilar.symm ih1) hstar) k
+    apply Bisimilar.trans (fun k => (hf.star_spec e1 (k+1)).delta_bisim a)
+    intro k; rw [hf.langStar_spec.delta_eq]
+    exact BisimilarN.symm (BisimilarN.trans ((hf.comp_spec _ _) k)
+      ((Bisimilar.comp_congr hf.langZero_spec hf.langOne_spec hf.langComp_spec (Bisimilar.symm ih1) (hf.star_spec e1)) k))
 
 /-- Denotational is a coalgebra homomorphism -/
 theorem DenotationalIsCoalgebraHomomorphism [DecidableEq A]
