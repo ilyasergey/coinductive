@@ -70,15 +70,9 @@ theorem uniqueCoalgebraHom_aux [DecidableEq A]
   induction k generalizing e with
   | zero => trivial
   | succ n ih =>
-    constructor
-    · calc (f e).eps = Exp.eps e := hf.preserves_eps e
-        _ = (g e).eps := (hg.preserves_eps e).symm
-    · intro a
-      have hf_delta := hf.preserves_delta e a
-      have hg_delta := hg.preserves_delta e a
-      apply BisimilarN.trans (hf_delta.toN n)
-      apply BisimilarN.trans (ih (Exp.delta e a))
-      exact BisimilarN.symm (hg_delta.toN n)
+    refine ⟨by rw [hf.preserves_eps, hg.preserves_eps], fun a => ?_⟩
+    exact BisimilarN.trans ((hf.preserves_delta e a).toN n)
+      (BisimilarN.trans (ih (Exp.delta e a)) (BisimilarN.symm ((hg.preserves_delta e a).toN n)))
 
 theorem uniqueCoalgebraHom_bisim [DecidableEq A]
     {f g : Exp A → Lang A}
@@ -173,22 +167,13 @@ theorem denotational_preserves_eps [DecidableEq A]
   | zero => exact hf.zero_spec.eps_false
   | one => exact hf.one_spec.eps_true
   | char c => exact (hf.char_spec c).eps_false
-  | plus e1 e2 ih1 ih2 =>
-    simp only [Exp.eps]
-    rw [(hf.plus_spec e1 e2).1, ih1, ih2]
+  | plus e1 e2 ih1 ih2 => simp only [Exp.eps, (hf.plus_spec e1 e2).1, ih1, ih2]
   | comp e1 e2 ih1 ih2 =>
-    simp only [Exp.eps]
-    have hbisim := hf.comp_spec e1 e2
-    have heps : (langComp (f e1) (f e2)).eps = ((f e1).eps && (f e2).eps) :=
-      hf.langComp_spec.eps_eq (f e1) (f e2)
-    rw [← ih1, ← ih2, ← heps]
-    exact (hbisim 1).eps_eq
+    simp only [Exp.eps, ← ih1, ← ih2, ← hf.langComp_spec.eps_eq (f e1) (f e2)]
+    exact (hf.comp_spec e1 e2 1).eps_eq
   | star e1 _ =>
-    simp only [Exp.eps]
-    have hbisim := hf.star_spec e1
-    have heps : (langStar (f e1)).eps = true := hf.langStar_spec.eps_eq (f e1)
-    rw [← heps]
-    exact (hbisim 1).eps_eq
+    simp only [Exp.eps, ← hf.langStar_spec.eps_eq (f e1)]
+    exact (hf.star_spec e1 1).eps_eq
 
 /-! ## Denotational preserves delta (up to bisimilarity) -/
 
