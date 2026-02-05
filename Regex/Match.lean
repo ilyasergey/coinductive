@@ -1,5 +1,5 @@
 /-
-  Regex Matching via Brzozowski Derivatives
+  Regex Matching via Brzozowski Derivatives (CoInd Version)
 
   This provides an executable matcher for regular expressions.
   The algorithm is simple and elegant:
@@ -11,15 +11,21 @@
   We also prove that the matcher is correct with respect to the operational
   semantics: any function f : Exp A → Lang A with operational structure
   satisfies `e.match w = (f e).acceptsWord w`.
+
+  This version uses the CoInd-based language representation, which gives us
+  stronger equality results (bisimilarity implies equality).
 -/
 
 import Regex.Expressions
 import Regex.Languages
 import Regex.Semantics
 
-namespace HITrees.Regex
+namespace Regex
 
-open Exp Lang
+open Exp
+open Regex.Languages
+open Regex.Languages.Lang
+open Regex.Semantics
 
 /-- Match a string against a regular expression using Brzozowski derivatives -/
 def Exp.match [DecidableEq A] (e : Exp A) (input : List A) : Bool :=
@@ -97,12 +103,6 @@ def digitsRegex : Exp Char := .comp digitRegex (.star digitRegex)  -- [0-9]+
 
 /-! ## Correctness: Matcher agrees with Operational Semantics -/
 
-/-- Word acceptance for languages: does L accept the word w? -/
-def Lang.acceptsWord (L : Lang A) (w : List A) : Bool :=
-  match w with
-  | [] => L.eps
-  | a :: rest => (L.delta a).acceptsWord rest
-
 /-- Key lemma: for any function with operational structure,
     the matcher computes the same result as language acceptance -/
 theorem match_correct [DecidableEq A]
@@ -112,11 +112,11 @@ theorem match_correct [DecidableEq A]
   induction w generalizing e with
   | nil =>
     -- Base case: empty word
-    simp only [Exp.match, Lang.acceptsWord]
+    simp only [Exp.match, HITrees.Regex.CoIndLang.Lang.acceptsWord]
     exact (hf e).1.symm
   | cons a rest ih =>
     -- Inductive case: consume character a
-    simp only [Exp.match, Lang.acceptsWord]
+    simp only [Exp.match, HITrees.Regex.CoIndLang.Lang.acceptsWord]
     -- (e.delta a).match rest = ((f e).delta a).acceptsWord rest
     -- By IH: (e.delta a).match rest = (f (e.delta a)).acceptsWord rest
     -- By operational structure: (f e).delta a = f (e.delta a)
@@ -138,19 +138,25 @@ theorem match_complete [DecidableEq A]
   fun h => by rw [match_correct hf]; exact h
 
 /-- The matcher is also correct w.r.t. any denotational semantics
-    (since operational ≈ denotational, and bisimilar languages accept the same words) -/
+    (since operational = denotational in the CoInd version!) -/
 theorem acceptsWord_bisim [DecidableEq A] {L1 L2 : Lang A}
     (h : Bisimilar L1 L2) (w : List A) :
     L1.acceptsWord w = L2.acceptsWord w := by
   induction w generalizing L1 L2 with
   | nil =>
-    simp only [Lang.acceptsWord]
+    simp only [HITrees.Regex.CoIndLang.Lang.acceptsWord]
     exact (h 1).eps_eq
   | cons a rest ih =>
-    simp only [Lang.acceptsWord]
+    simp only [HITrees.Regex.CoIndLang.Lang.acceptsWord]
     apply ih
     intro k
     exact (h (k + 1)).delta_bisim a
+
+/-- In the CoInd version, equal languages trivially accept the same words -/
+theorem acceptsWord_eq [DecidableEq A] {L1 L2 : Lang A}
+    (h : L1 = L2) (w : List A) :
+    L1.acceptsWord w = L2.acceptsWord w := by
+  rw [h]
 
 /-- Main correctness theorem: the matcher agrees with any denotational semantics -/
 theorem match_correct_denotational [DecidableEq A]
@@ -163,7 +169,7 @@ theorem match_correct_denotational [DecidableEq A]
     (e : Exp A) (w : List A) :
     e.match w = (den e).acceptsWord w := by
   rw [match_correct hop]
-  apply acceptsWord_bisim
-  exact OperationalAndDenotationalAreBisimilar hop hden e
+  -- In CoInd version, operational and denotational are EQUAL (not just bisimilar)
+  rw [OperationalAndDenotationalAreEqual hop hden e]
 
-end HITrees.Regex
+end Regex

@@ -5,7 +5,7 @@
   "Well-Behaved (Co)algebraic Semantics of Regular Expressions in Dafny"
 -/
 
-namespace HITrees.Regex
+namespace Regex
 
 /-- Regular expressions parametric in an alphabet A -/
 inductive Exp (A : Type u) : Type u where
@@ -42,4 +42,4 @@ def delta {A} [DecidableEq A] (e : Exp A) (a : A) : Exp A :=
 
 end Exp
 
-end HITrees.Regex
+end Regex

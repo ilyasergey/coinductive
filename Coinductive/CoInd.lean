@@ -1,3 +1,48 @@
+/-
+  Coinductive Types via Finite Approximations
+
+  This file provides a general construction for coinductive types (final
+  coalgebras) based on the limit of finite approximations.
+
+  ## Core Ideas
+
+  For a functor F, we construct the final F-coalgebra `CoInd F` as follows:
+
+  1. **Finite Approximations**: Define `CoIndN F n` as F applied n times to Unit:
+     - `CoIndN F 0 = Unit`
+     - `CoIndN F (n+1) = F (CoIndN F n)`
+
+  2. **Coherence**: A coherent family of approximations agrees at overlapping depths.
+     The relation `coherent` captures when two approximations are consistent.
+
+  3. **CoInd F**: The type of coherent families `{ approx : ∀ n, CoIndN F n | coherent }`.
+     This is the categorical limit of the approximation tower.
+
+  ## Key Operations
+
+  - `CoInd.fold : F (CoInd F) → CoInd F` — the coalgebra structure (constructor)
+  - `CoInd.unfold : CoInd F → F (CoInd F)` — destructor, inverse of fold
+  - `cofix : (α → F α) → α → CoInd F` — corecursor (anamorphism)
+  - `CoInd.ext` — extensionality: equal approximations imply equal values
+
+  ## Partial Order Structure
+
+  When F has an "empty" element (Inhabited (F PUnit)), CoInd F carries a
+  partial order with a bottom element, and forms a chain-complete partial
+  order (CCPO). This enables fixed-point constructions.
+
+  ## Applications
+
+  This construction is used in `Regex/LangCoInd.lean` to define formal languages
+  as the final coalgebra of F(X) = Bool × (A → X), demonstrating that bisimilar
+  languages are equal via the `CoInd.ext` principle.
+
+  ## References
+
+  The approach follows the treatment in:
+  https://eprints.illc.uva.nl/id/eprint/2239/1/MoL-2023-03.text.pdf
+-/
+
 namespace Coinductive
 
 structure PFunctor : Type (u + 1) where
